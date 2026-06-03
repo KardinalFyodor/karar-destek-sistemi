@@ -1,0 +1,74 @@
+name: FDSS CI/CD
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build-test:
+    name: Build, lint and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip
+
+      - name: Compile source
+        run: python -m compileall app run.py
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests
+
+      - name: Smoke test HTTP health endpoint
+        run: |
+          HOST=127.0.0.1 PORT=8765 python -m app.main &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID" EXIT
+          python - <<'PY'
+          import json
+          import time
+          from urllib.request import urlopen
+
+          for _ in range(20):
+              try:
+                  with urlopen("http://127.0.0.1:8765/api/v1/health", timeout=2) as response:
+                      payload = json.loads(response.read().decode("utf-8"))
+                  assert payload["status"] == "ok"
+                  assert payload["ai"]["provider"] == "Google Gemini"
+                  break
+              except Exception:
+                  time.sleep(0.5)
+          else:
+              raise SystemExit("FDSS health endpoint did not become ready")
+          PY
+
+  deploy:
+    name: Deploy production
+    runs-on: ubuntu-latest
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+
+    steps:
+      - name: Trigger Render deploy hook
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret is not set; deploy step skipped."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"

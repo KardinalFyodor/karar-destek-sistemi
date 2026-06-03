@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: fdss-flight-decision-support
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+    startCommand: python -m app.main
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: FDSS_GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: FDSS_GEMINI_API_KEY
+        sync: false

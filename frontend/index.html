@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FDSS | Premium Flight Decision Support</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <aside class="side-rail panel">
+        <div class="brand-block">
+          <p class="eyebrow">Aviation intelligence suite</p>
+          <h1>FDSS</h1>
+          <p class="lede">
+            Canli hava, pilot durumu, dispatch karari ve AI destekli yorumlar tek bir premium operasyon panelinde.
+          </p>
+        </div>
+
+        <section class="side-section">
+          <div class="section-kicker">
+            <span></span>
+            Mission setup
+          </div>
+          <form id="airport-form" class="stack-form">
+            <label>
+              <span>Kalkis ICAO</span>
+              <input id="origin-input" maxlength="4" value="LTFM" />
+            </label>
+            <label>
+              <span>Varis ICAO</span>
+              <input id="destination-input" maxlength="4" value="LTAC" />
+            </label>
+            <label>
+              <span>Alternate ICAO</span>
+              <input id="alternate-input" maxlength="4" value="LTAI" />
+            </label>
+            <button type="submit" class="primary-btn">Canli veriyi yenile</button>
+            <p id="form-status" class="subtle"></p>
+          </form>
+        </section>
+
+        <section class="side-section">
+          <div class="section-kicker">
+            <span></span>
+            Scenario deck
+          </div>
+          <div class="scenario-actions">
+            <button type="button" class="scenario-btn" data-scenario="weather_worse">Weather worsens</button>
+            <button type="button" class="scenario-btn" data-scenario="fatigue_higher">Fatigue rises</button>
+            <button type="button" class="scenario-btn" data-scenario="system_failure">System failure</button>
+            <button type="button" class="scenario-btn" data-scenario="all_risks">Compound stress</button>
+          </div>
+        </section>
+
+        <section class="side-section">
+          <div class="section-kicker">
+            <span></span>
+            Crew input
+          </div>
+          <button id="open-pilot-check" type="button" class="ghost-btn">Pilot takip testi</button>
+          <div id="side-watchlist" class="side-watchlist"></div>
+        </section>
+      </aside>
+
+      <main class="main-grid">
+        <section id="hero" class="hero panel tone-guarded">
+          <div class="hero-copy">
+            <p class="eyebrow">Live risk posture</p>
+            <div class="headline-row">
+              <div>
+                <h2 id="risk-score">--</h2>
+                <p id="risk-band" class="risk-band">Yukleniyor</p>
+              </div>
+              <div class="dispatch-chip">
+                <span>Dispatch</span>
+                <strong id="dispatch-label">Assessing</strong>
+              </div>
+            </div>
+            <p id="summary" class="hero-summary"></p>
+            <div class="hero-meta">
+              <span id="weather-source"></span>
+              <span id="route-pill" class="route-pill">LTFM -> LTAC</span>
+            </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="gauge-frame">
+              <div id="gauge" class="gauge">
+                <span id="gauge-text">0</span>
+              </div>
+            </div>
+            <div class="metric-stack">
+              <div id="confidence-card" class="metric-card confidence confidence-medium">
+                <span>Analiz guveni</span>
+                <strong id="confidence">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Readiness</span>
+                <strong id="readiness-score">--</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="overview-strip panel">
+          <div class="section-head">
+            <h3>Operational snapshot</h3>
+            <p class="subtle">Veri hizi, dispatch tamponu ve hava penceresi ayni hatta.</p>
+          </div>
+          <div id="overview-metrics" class="overview-metrics"></div>
+        </section>
+
+        <section class="panel manifest-card">
+          <div class="section-head">
+            <h3>Mission brief</h3>
+            <p class="subtle">Ucus, hava ve operasyon resmi.</p>
+          </div>
+          <div id="flight-meta" class="meta-grid"></div>
+        </section>
+
+        <section class="panel route-card">
+          <div class="section-head">
+            <h3>Route intelligence</h3>
+            <p class="subtle">Kalkis, varis, alternate ve risk lense bakis.</p>
+          </div>
+          <div class="route-map">
+            <div class="route-noise"></div>
+            <div class="route-grid"></div>
+            <div class="route-line"></div>
+            <div class="route-node route-start">
+              <span>DEP</span>
+              <strong id="airport-a">LTFM</strong>
+            </div>
+            <div class="route-node route-end">
+              <span>ARR</span>
+              <strong id="airport-b">LTAC</strong>
+            </div>
+            <div class="route-node route-alt">
+              <span>ALT</span>
+              <strong id="airport-c">LTAI</strong>
+            </div>
+            <div class="route-badge badge-aircraft">FDSS lane</div>
+            <div class="route-badge badge-weather">
+              <span>Storm risk</span>
+              <strong id="storm-value">0</strong>
+            </div>
+            <div class="route-badge badge-window">
+              <span>Window</span>
+              <strong id="weather-window-label">Assessing</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel advisory-card">
+          <div class="section-head">
+            <h3>Priority actions</h3>
+            <p class="subtle">Oncelikli emniyet ve operasyon aksiyonlari.</p>
+          </div>
+          <ul id="recommendations" class="stack-list accent-list"></ul>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h3>Pilot state</h3>
+            <p class="subtle">Kisa ozet ve insan faktorleri.</p>
+          </div>
+          <div id="pilot-state" class="pilot-grid"></div>
+          <p id="pilot-status" class="callout"></p>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h3>Dispatch and resilience</h3>
+            <p class="subtle">Yedeklilik prensibi ve veri kalitesi gorunumu.</p>
+          </div>
+          <div id="decision-support" class="decision-grid"></div>
+          <ul id="redundancy-notes" class="stack-list compact-list"></ul>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h3>Risk modules</h3>
+            <p class="subtle">Modul skorlarinin dagilimi.</p>
+          </div>
+          <div id="module-scores" class="score-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h3>Phase risk</h3>
+            <p class="subtle">Kalkis, seyir ve inis profil skorlari.</p>
+          </div>
+          <div id="phase-risk" class="score-grid"></div>
+        </section>
+
+        <section class="panel full-width">
+          <div class="section-head">
+            <h3>Flags, factors and rules</h3>
+            <p class="subtle">Analizi aciklayan kurallar ve dikkat alanlari.</p>
+          </div>
+          <div class="triple-grid">
+            <div>
+              <h4>Kritik bayraklar</h4>
+              <ul id="critical-flags" class="stack-list compact-list"></ul>
+            </div>
+            <div>
+              <h4>Top contributors</h4>
+              <ul id="contributors" class="stack-list compact-list"></ul>
+            </div>
+            <div>
+              <h4>Rules triggered</h4>
+              <ul id="rules" class="stack-list compact-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel reports-card full-width">
+          <div class="section-head">
+            <h3>Live reports</h3>
+            <p class="subtle">Canli METAR, TAF ve istasyon ozetleri.</p>
+          </div>
+          <div id="reports-grid" class="reports-grid"></div>
+        </section>
+
+        <section class="panel chat-card full-width">
+          <div class="section-head">
+            <h3>AI flight analyst</h3>
+            <p class="subtle">Hava, dispatch, veri kalitesi ve operasyon sorulari icin sohbet paneli.</p>
+          </div>
+          <div id="ai-status" class="ai-status">AI durumu kontrol ediliyor...</div>
+          <div id="question-chips" class="question-chips"></div>
+          <div id="chat-log" class="chat-log"></div>
+          <div id="followup-chips" class="question-chips followup-chips"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" placeholder="Orn: Dispatch karari ne, neden?" />
+            <button type="submit" class="primary-btn">Gonder</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <div id="pilot-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-panel panel">
+        <div class="section-head">
+          <h3>Pilot takip degerlendirmesi</h3>
+          <button id="close-pilot-check" type="button" class="ghost-btn">Kapat</button>
+        </div>
+        <p class="subtle">
+          Bu kisa oz degerlendirme tibbi tani yerine gecmez. Ama yorgunluk, stres, odak ve karar kalitesi riskini
+          operasyonel olarak yorumlar.
+        </p>
+        <form id="pilot-check-form" class="pilot-check-form">
+          <label>
+            <span>Son dinlenme / uyku kalitesi</span>
+            <select name="sleep_quality">
+              <option value="5">Cok iyi</option>
+              <option value="4">Iyi</option>
+              <option value="3" selected>Orta</option>
+              <option value="2">Dusuk</option>
+              <option value="1">Cok dusuk</option>
+            </select>
+          </label>
+          <label>
+            <span>Su an uyaniklik ve dikkat seviyesi</span>
+            <select name="alertness">
+              <option value="5">Cok iyi</option>
+              <option value="4">Iyi</option>
+              <option value="3" selected>Orta</option>
+              <option value="2">Dusuk</option>
+              <option value="1">Cok dusuk</option>
+            </select>
+          </label>
+          <label>
+            <span>Stres seviyesi</span>
+            <select name="stress">
+              <option value="1">Cok dusuk</option>
+              <option value="2">Dusuk</option>
+              <option value="3" selected>Orta</option>
+              <option value="4">Yuksek</option>
+              <option value="5">Cok yuksek</option>
+            </select>
+          </label>
+          <label>
+            <span>Algilanan is yuku</span>
+            <select name="workload">
+              <option value="1">Cok dusuk</option>
+              <option value="2">Dusuk</option>
+              <option value="3" selected>Orta</option>
+              <option value="4">Yuksek</option>
+              <option value="5">Cok yuksek</option>
+            </select>
+          </label>
+          <label>
+            <span>Karar verme guveni</span>
+            <select name="confidence">
+              <option value="5">Cok yuksek</option>
+              <option value="4">Iyi</option>
+              <option value="3" selected>Orta</option>
+              <option value="2">Dusuk</option>
+              <option value="1">Cok dusuk</option>
+            </select>
+          </label>
+          <label>
+            <span>Duygusal gerginlik / baski hissi</span>
+            <select name="emotional_state">
+              <option value="1">Cok dusuk</option>
+              <option value="2">Dusuk</option>
+              <option value="3" selected>Orta</option>
+              <option value="4">Yuksek</option>
+              <option value="5">Cok yuksek</option>
+            </select>
+          </label>
+          <button type="submit" class="primary-btn">Degerlendir</button>
+          <p id="pilot-check-status" class="subtle"></p>
+        </form>
+      </div>
+    </div>
+
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
